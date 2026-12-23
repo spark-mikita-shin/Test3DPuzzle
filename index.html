@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14161d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="金継ぎ3D">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Kintsugi 3D（立体・金継ぎ）</title>
+<style>
+:root{--gold:#e9c46a;--ink:#ece4d6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  background:radial-gradient(ellipse 60% 42% at 50% 46%,rgba(255,230,190,.13),transparent 70%),linear-gradient(180deg,#14161d 0%,#1d2230 45%,#2a3040 75%,#1a1d26 100%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 34% 30% at 50% 50%,rgba(255,236,200,.08),transparent 70%),repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 80px)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#app{position:relative;height:100dvh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;z-index:2}
+.ib{width:40px;height:40px;flex:none;border-radius:50%;border:1px solid rgba(233,196,106,.45);background:rgba(20,22,30,.6);display:flex;align-items:center;justify-content:center;font-size:17px}
+.ib:active{transform:scale(.94)}
+.tt{flex:1;min-width:0}
+.tt b{display:block;font-size:12px;letter-spacing:.12em;color:var(--gold);font-family:Georgia,serif}
+.tt span{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.06em}
+.pill{font-size:13px;padding:5px 10px;border-radius:14px;background:rgba(233,196,106,.12);border:1px solid rgba(233,196,106,.4);white-space:nowrap}
+#stage{position:relative;flex:1;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#pvFrame{position:absolute;pointer-events:none;border:1px solid rgba(233,196,106,.55);border-radius:6px;box-shadow:0 0 0 3px rgba(10,12,18,.4),0 6px 18px rgba(0,0,0,.45)}
+#pvFrame span{position:absolute;left:0;top:0;padding:2px 6px;border-radius:5px 0 5px 0;background:rgba(10,12,18,.6);font-size:10px;letter-spacing:.2em;color:rgba(236,228,214,.75)}
+#toast{position:absolute;left:50%;bottom:62px;transform:translate(-50%,10px);max-width:92%;text-align:center;font-size:13px;line-height:1.5;padding:6px 14px;border-radius:16px;background:rgba(12,14,20,.72);border:1px solid rgba(233,196,106,.3);opacity:0;transition:.35s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#rotBar{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:12px;opacity:0;pointer-events:none;transition:.25s}
+#rotBar.show{opacity:1;pointer-events:auto}
+#rotBar button{min-width:64px;height:46px;border-radius:23px;border:1px solid rgba(233,196,106,.6);background:linear-gradient(180deg,rgba(60,52,36,.85),rgba(28,26,22,.85));font-size:22px;color:#f5deb0;box-shadow:0 4px 12px rgba(0,0,0,.4);user-select:none;-webkit-user-select:none}
+#rotBar button.s{font-size:12px;min-width:56px}
+#rotBar button:active{transform:scale(.95);background:linear-gradient(180deg,#8a6a2c,#4a3a1a)}
+#trayWrap{position:relative;z-index:2;padding:6px 0 10px;background:linear-gradient(180deg,rgba(20,18,16,0),rgba(20,18,16,.55) 30%);border-top:1px solid rgba(233,196,106,.18)}
+#trayWrap::before{content:"破片";position:absolute;left:12px;top:-9px;font-size:10px;letter-spacing:.3em;color:rgba(233,196,106,.7);background:#1d1f27;padding:0 6px}
+#tray{display:flex;gap:8px;overflow-x:auto;padding:6px 10px 2px;touch-action:pan-x;scrollbar-width:none}
+#tray::-webkit-scrollbar{display:none}
+.tp{flex:none;width:76px;height:76px;border-radius:10px;border:1px solid rgba(233,196,106,.25);background:radial-gradient(circle at 50% 40%,rgba(255,240,220,.1),rgba(0,0,0,.25));padding:2px;transition:transform .15s}
+.tp img{width:100%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.tp.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(233,196,106,.5),0 0 16px rgba(233,196,106,.35);transform:translateY(-3px)}
+.tp.hint{animation:hint .5s ease-in-out infinite alternate}
+@keyframes hint{to{box-shadow:0 0 0 3px #ffd46a,0 0 22px #ffd46a}}
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(6,8,12,.66);padding:14px;backdrop-filter:blur(3px)}
+.card{width:min(100%,420px);max-height:92dvh;overflow:auto;background:linear-gradient(180deg,#232733,#1a1d26);border:1px solid rgba(233,196,106,.4);border-radius:10px;padding:18px 16px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6);touch-action:pan-y}
+.card h2{margin:4px 0;font-size:24px;letter-spacing:.14em}
+.card p{margin:6px 0;font-size:14px;line-height:1.7}
+.card .nm{color:var(--gold);font-size:16px}
+.seal{display:inline-flex;width:64px;height:64px;align-items:center;justify-content:center;font-size:36px;color:#1a1408;background:radial-gradient(circle at 35% 30%,#fff2b8,#e3b23c 55%,#9a6b12);border-radius:50%;box-shadow:0 0 30px rgba(255,200,80,.5);animation:seal .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes seal{from{transform:scale(2.2) rotate(-20deg);opacity:0}}
+.btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{flex:1;min-width:90px;padding:11px 8px;border-radius:8px;border:1px solid rgba(233,196,106,.4);background:rgba(255,255,255,.05);font-size:14px}
+.btn.gold{background:linear-gradient(180deg,#f3d27a,#c9962e);color:#2a1d06;border-color:#f3d27a;font-weight:bold}
+.logo{font-family:Georgia,serif;color:var(--gold)}
+.logo small{display:block;font-size:13px;letter-spacing:.4em;color:var(--ink);opacity:.8;font-family:inherit}
+.sub{opacity:.75;font-size:12px !important}
+.tier{text-align:left;font-size:12px;letter-spacing:.2em;color:var(--gold);margin:12px 0 6px;border-bottom:1px solid rgba(233,196,106,.25);padding-bottom:3px}
+.sgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sb{position:relative;aspect-ratio:1;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sb svg{width:64%;height:64%}
+.sb span{font-size:11px;opacity:.85;font-family:Georgia,serif}
+.sb.done{border-color:rgba(233,196,106,.55);background:rgba(233,196,106,.08)}
+.sb.cur{box-shadow:0 0 0 2px var(--gold)}
+.sb i{position:absolute;right:3px;top:2px;font-style:normal;font-size:10px;color:#2a1d06;background:var(--gold);border-radius:50%;width:15px;height:15px;line-height:15px}
+.howto{text-align:left;font-size:13px;margin-top:12px;background:rgba(255,255,255,.04);border-radius:8px;padding:6px 10px}
+.howto summary{color:var(--gold);cursor:pointer}
+.howto p{font-size:13px;margin:4px 0}
+.howto b{color:var(--gold)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="ib" id="menu" title="ステージ選択">☰</button>
+    <div class="tt"><b id="stNo">Stage 1 / 60</b><span id="stName">—</span></div>
+    <div class="pill" id="left">残り 0</div>
+    <button class="ib" id="hint" title="ヒント">💡</button>
+    <button class="ib" id="mute" title="音">🔊</button>
+  </header>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="pvFrame"><span>完成見本</span></div>
+    <div id="toast"></div>
+    <div id="rotBar"><button id="rotL" aria-label="左回転">⟲</button><button class="s" id="backBtn">戻す</button><button id="rotR" aria-label="右回転">⟳</button></div>
+  </div>
+  <div id="trayWrap"><div id="tray"></div></div>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
